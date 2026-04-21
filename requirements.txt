@@ -1,0 +1,3 @@
+# Local dev only -- the Modal container builds its own image with pinned
+# versions inside flux_lora_app.py. You only need `modal` locally to deploy.
+modal>=0.66.0

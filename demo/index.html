@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Generate a picture of Todd</title>
+    <style>
+      :root {
+        --bg: #0e0f12;
+        --panel: #16181d;
+        --panel-2: #1d2027;
+        --border: #262a33;
+        --text: #e6e8ec;
+        --muted: #8a90a0;
+        --accent: #7c5cff;
+        --accent-hover: #9079ff;
+        --danger: #ff6b6b;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+        min-height: 100vh;
+      }
+
+      .wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+      }
+
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 24px;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .subtitle { color: var(--muted); font-size: 13px; }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+      @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px;
+      }
+
+      .field { margin-bottom: 16px; }
+      .field:last-child { margin-bottom: 0; }
+
+      label {
+        display: block;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      input[type="text"], input[type="url"], input[type="number"], textarea {
+        width: 100%;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font: inherit;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+      input:focus, textarea:focus { border-color: var(--accent); }
+
+      textarea { resize: vertical; min-height: 96px; }
+
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+      .slider-row {
+        display: grid;
+        grid-template-columns: 1fr 56px;
+        gap: 8px;
+        align-items: center;
+      }
+      .slider-row input[type="range"] { width: 100%; accent-color: var(--accent); }
+      .slider-row .val {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      details summary {
+        cursor: pointer;
+        color: var(--muted);
+        font-size: 13px;
+        margin-bottom: 12px;
+        user-select: none;
+      }
+      details[open] summary { margin-bottom: 16px; }
+
+      button.primary {
+        width: 100%;
+        background: var(--accent);
+        color: white;
+        border: 0;
+        border-radius: 8px;
+        padding: 12px 16px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+      button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      .output {
+        min-height: 480px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+      }
+
+      .placeholder {
+        color: var(--muted);
+        font-size: 14px;
+        text-align: center;
+        padding: 40px 20px;
+      }
+
+      .image-frame {
+        width: 100%;
+        background: var(--panel-2);
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .image-frame img { display: block; max-width: 100%; height: auto; }
+
+      .meta {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 20px;
+        font-size: 12px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .meta a { color: var(--accent); text-decoration: none; }
+      .meta a:hover { text-decoration: underline; }
+
+      .loading {
+        width: 100%;
+        max-width: 420px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        padding: 24px 8px;
+      }
+
+      .spinner {
+        width: 36px;
+        height: 36px;
+        border: 3px solid var(--border);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* Indeterminate progress bar -- a coloured segment sweeps across.
+         Pure CSS, runs on the compositor, so it stays smooth regardless
+         of what JS is doing. */
+      .progress {
+        width: 100%;
+        height: 4px;
+        background: var(--panel-2);
+        border-radius: 2px;
+        overflow: hidden;
+        position: relative;
+      }
+      .progress::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 35%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--accent),
+          transparent
+        );
+        border-radius: 2px;
+        animation: indeterminate 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      @keyframes indeterminate {
+        0%   { transform: translateX(-100%); }
+        100% { transform: translateX(400%); }
+      }
+
+      .loading-status {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 14px;
+      }
+      .loading-status .status { color: var(--text); }
+      .loading-status .timer {
+        color: var(--muted);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .loading-hint {
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+        line-height: 1.5;
+      }
+
+      .error {
+        background: rgba(255, 107, 107, 0.08);
+        border: 1px solid rgba(255, 107, 107, 0.4);
+        color: var(--danger);
+        padding: 12px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>Generate a picture of Todd</h1>
+          <div class="subtitle">
+            Toy Flux LoRA demo &middot; FLUX.1-dev + custom LoRA, served on Modal
+          </div>
+        </div>
+      </header>
+
+      <div class="grid">
+        <!-- ===== Controls ===== -->
+        <form id="form" class="panel">
+          <div class="field">
+            <label for="prompt">Prompt</label>
+            <textarea
+              id="prompt"
+              placeholder="a man riding a bicycle through a city at golden hour, cinematic photo"
+              required
+            ></textarea>
+          </div>
+
+          <details>
+            <summary>Advanced</summary>
+
+            <div class="field row">
+              <div>
+                <label for="width">Width</label>
+                <input type="number" id="width" value="1024" min="256" max="1536" step="16" />
+              </div>
+              <div>
+                <label for="height">Height</label>
+                <input type="number" id="height" value="1024" min="256" max="1536" step="16" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="steps">Inference steps</label>
+              <div class="slider-row">
+                <input type="range" id="steps" min="1" max="50" value="28" />
+                <span class="val" id="stepsVal">28</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="guidance">Guidance scale</label>
+              <div class="slider-row">
+                <input type="range" id="guidance" min="0" max="10" step="0.1" value="3.5" />
+                <span class="val" id="guidanceVal">3.5</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="loraScale">LoRA scale</label>
+              <div class="slider-row">
+                <input type="range" id="loraScale" min="0" max="2" step="0.05" value="1.0" />
+                <span class="val" id="loraScaleVal">1.00</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="seed">Seed (blank = random)</label>
+              <input type="number" id="seed" placeholder="random" />
+            </div>
+          </details>
+
+          <button type="submit" class="primary" id="goBtn">Generate</button>
+        </form>
+
+        <!-- ===== Output ===== -->
+        <div class="panel">
+          <div class="output" id="output">
+            <div class="placeholder">
+              Describe a scene with a man in it and hit <strong>Generate</strong>.<br />
+              First request after a quiet period takes ~30-60s for the GPU
+              container to spin up.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ---------- Hardcoded Modal endpoint ----------
+      // Generated by `modal deploy flux_lora_app.py`. If you redeploy under a
+      // different workspace or app name, update these two URLs.
+      const GENERATE_URL =
+        "https://tbgrilliot--todd-toy-flux-lora-fluxlora-generate.modal.run";
+      const HEALTH_URL =
+        "https://tbgrilliot--todd-toy-flux-lora-fluxlora-health.modal.run";
+
+      // ---------- DOM refs ----------
+      const $ = (id) => document.getElementById(id);
+      const form = $("form");
+      const promptEl = $("prompt");
+      const widthEl = $("width");
+      const heightEl = $("height");
+      const stepsEl = $("steps");
+      const guidanceEl = $("guidance");
+      const loraScaleEl = $("loraScale");
+      const seedEl = $("seed");
+      const goBtn = $("goBtn");
+      const output = $("output");
+
+      // ---------- Slider value labels ----------
+      const wireSlider = (input, label, fmt = (v) => v) => {
+        const el = $(label);
+        const update = () => (el.textContent = fmt(input.value));
+        input.addEventListener("input", update);
+        update();
+      };
+      wireSlider(stepsEl, "stepsVal");
+      wireSlider(guidanceEl, "guidanceVal", (v) => Number(v).toFixed(1));
+      wireSlider(loraScaleEl, "loraScaleVal", (v) => Number(v).toFixed(2));
+
+      // ---------- Background warm-up ping ----------
+      // Fire a /health call as soon as the page loads so a cold container
+      // starts spinning up before anyone hits Generate. Failures are silent.
+      fetch(HEALTH_URL).catch(() => {});
+
+      // ---------- Submit handler ----------
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const prompt = promptEl.value.trim();
+        if (!prompt) return;
+
+        const payload = {
+          prompt,
+          width: Number(widthEl.value),
+          height: Number(heightEl.value),
+          num_inference_steps: Number(stepsEl.value),
+          guidance_scale: Number(guidanceEl.value),
+          lora_scale: Number(loraScaleEl.value),
+        };
+        if (seedEl.value !== "") payload.seed = Number(seedEl.value);
+
+        // ----- Loading UI -----
+        // Build the loading DOM ONCE up front, then only mutate text nodes.
+        // Recreating the DOM each tick would restart the spinner / progress
+        // animations every frame, making them look glitchy.
+        goBtn.disabled = true;
+        output.innerHTML = "";
+        const loading = document.createElement("div");
+        loading.className = "loading";
+        loading.innerHTML = `
+          <div class="spinner"></div>
+          <div class="progress" aria-hidden="true"></div>
+          <div class="loading-status">
+            <span class="status">Generating…</span>
+            <span class="timer">0.0s</span>
+          </div>
+          <div class="loading-hint"></div>
+        `;
+        output.appendChild(loading);
+
+        const timerEl = loading.querySelector(".timer");
+        const statusEl = loading.querySelector(".status");
+        const hintEl = loading.querySelector(".loading-hint");
+
+        // Status message progression. Switching messages as time passes makes
+        // long cold starts feel intentional rather than hung.
+        const STAGES = [
+          { at: 0,  status: "Generating…",         hint: "Warm requests are usually ~10–15s." },
+          { at: 8,  status: "Still working…",      hint: "If this is the first request after a quiet period, the GPU container is starting up. That can take 30–60s." },
+          { at: 30, status: "Spinning up GPU…",    hint: "Cold container is loading FLUX + LoRA weights into VRAM." },
+          { at: 60, status: "Almost there…",       hint: "Generation should start any second now." },
+          { at: 120, status: "Hang tight…",        hint: "Taking longer than usual. Don't refresh — the request is still alive." },
+        ];
+
+        let lastStageIdx = -1;
+        const startedAt = performance.now();
+        let rafHandle = 0;
+        const tick = () => {
+          const elapsed = (performance.now() - startedAt) / 1000;
+          // Update timer text in place — no DOM rebuild.
+          timerEl.textContent = `${elapsed.toFixed(1)}s`;
+          // Advance the status message when we cross a threshold.
+          let stageIdx = 0;
+          for (let i = STAGES.length - 1; i >= 0; i--) {
+            if (elapsed >= STAGES[i].at) { stageIdx = i; break; }
+          }
+          if (stageIdx !== lastStageIdx) {
+            statusEl.textContent = STAGES[stageIdx].status;
+            hintEl.textContent = STAGES[stageIdx].hint;
+            lastStageIdx = stageIdx;
+          }
+          rafHandle = requestAnimationFrame(tick);
+        };
+        rafHandle = requestAnimationFrame(tick);
+
+        try {
+          const resp = await fetch(GENERATE_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          if (!resp.ok) {
+            // Try to surface FastAPI error detail if present.
+            let detail = `HTTP ${resp.status} ${resp.statusText}`;
+            try {
+              const j = await resp.json();
+              if (j && j.detail) detail += `\n${j.detail}`;
+            } catch {}
+            throw new Error(detail);
+          }
+
+          const data = await resp.json();
+          const elapsed = (performance.now() - startedAt) / 1000;
+          const dataUrl = `data:image/${data.format || "png"};base64,${data.image_b64}`;
+
+          output.innerHTML = "";
+
+          const frame = document.createElement("div");
+          frame.className = "image-frame";
+          const img = document.createElement("img");
+          img.src = dataUrl;
+          img.alt = prompt;
+          frame.appendChild(img);
+          output.appendChild(frame);
+
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.innerHTML = `
+            <span>${data.width}×${data.height}</span>
+            <span>seed: ${data.seed}</span>
+            <span>${elapsed.toFixed(1)}s</span>
+            <a href="${dataUrl}" download="flux-lora-${data.seed}.png">download</a>
+          `;
+          output.appendChild(meta);
+        } catch (err) {
+          output.innerHTML = "";
+          const div = document.createElement("div");
+          div.className = "error";
+          div.textContent = `Error: ${err.message || err}`;
+          output.appendChild(div);
+        } finally {
+          cancelAnimationFrame(rafHandle);
+          goBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
